@@ -55,6 +55,11 @@ class TestApp(unittest.TestCase):
         for p in ("index.html", "ecosistema.json", "alfa/index.html", "grafo/alfa/index.html"):
             self.assertTrue((self.tmp / "d" / p).exists(), p)
 
+    def test_secciones_en_orden_con_titulo(self):
+        construir_app(FIX, self.tmp, verbose=False)
+        f = self.datos("alfa")["fichas"]["ESTADO-Puente"]
+        self.assertEqual([t for t, _ in f["secciones"]], ["Qué", "Otra sección"])
+
     def test_js_de_la_plantilla_es_valido(self):
         if not shutil.which("node"):
             self.skipTest("sin node")

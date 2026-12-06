@@ -108,6 +108,8 @@ function article(o){const S=o.secs.filter(s=>s&&s[1]&&String(s[1]).replace(/<[^>
 const railH=parts=>parts.filter(p=>p&&p[1]).map(p=>`<h4 style="margin:12px 0 4px">${esc(p[0])}</h4><p>${p[1]}</p>`).join("");
 const grouped=ids=>{const G={};ids.forEach(id=>{const k=D.fichas[id]||D.fuentes[id]?pinfo(id)[0]:"Otros atlas";(G[k]=G[k]||[]).push(id)});return Object.entries(G).map(([k,v])=>[k,v.map(chip).join("")])};
 
+/* secciones de la ficha: todas las del archivo si el motor las manda; si no, los cuatro bloques clásicos */
+const secsDe=f=>(f.secciones&&f.secciones.length)?f.secciones.map(([t,x])=>[t,md(x)]):[["Qué",md(f.que)],["Contexto",md(f.contexto)],["Concepto tratado",md(f.concepto)],["Definición",md(f.definicion)]];
 VIEWS.ficha=()=>{const f=D.fichas[sel.f],e=EJE[f.eje],L=e.fichas,k=L.indexOf(f.id);
   const pv=k>0?L[k-1]:null,nx=k<L.length-1?L[k+1]:null;
   const conn=f.conectado||[],citado=back(f.id).filter(x=>!conn.includes(x));
@@ -115,7 +117,7 @@ VIEWS.ficha=()=>{const f=D.fichas[sel.f],e=EJE[f.eje],L=e.fichas,k=L.indexOf(f.i
   article({back:["#eje-"+e.id,e.label],prev:pv&&["#f-"+pv,lab(pv)],next:nx&&["#f-"+nx,lab(nx)],
     kicker:`<span class="pref" style="background:${pcol(f.id)}">${esc(pinfo(f.id)[0])}</span>${esc(e.label)} · ficha ${k+1} de ${L.length}${f.estado&&f.estado!=="publicado"?` · <span title="Estado de la ficha en el repositorio">${esc(f.estado)}</span>`:""}`,
     title:f.label,lead:f.categoria,
-    secs:[["Qué",md(f.que)],["Contexto",md(f.contexto)],["Concepto tratado",md(f.concepto)],["Definición",md(f.definicion)]],
+    secs:secsDe(f),
     rail:railH([["Eje",ejeChip(e)],...grouped(conn).map(([g,h])=>["Conectado · "+g,h]),["Citado por",citado.map(chip).join("")],["Fuentes",(f.fuentes||[]).map(chip).join("")],["También en",otros]])})};
 
 VIEWS.fuente=()=>{const f=D.fuentes[sel.fu],ids=Object.keys(D.fuentes).sort((a,b)=>lab(a).localeCompare(lab(b))),k=ids.indexOf(f.id);
@@ -123,7 +125,7 @@ VIEWS.fuente=()=>{const f=D.fuentes[sel.fu],ids=Object.keys(D.fuentes).sort((a,b
   article({back:["#fuentes","Fuentes"],prev:k>0&&["#fuente-"+ids[k-1],lab(ids[k-1])],next:k<ids.length-1&&["#fuente-"+ids[k+1],lab(ids[k+1])],
     kicker:`<span class="pref" style="background:var(--f6)">FUENTE</span>${[f.autor,f.anio||f["año"]].filter(Boolean).map(esc).join(" · ")}`,
     title:f.label,lead:f.categoria,
-    secs:[["Qué",md(f.que)],["Contexto",md(f.contexto)],["Concepto tratado",md(f.concepto)],["Definición",md(f.definicion)],
+    secs:[...secsDe(f),
       [`Fichas que la usan (${cit.length})`,D.ejes.filter(e=>by[e.id]).map(e=>`<h4>${esc(e.label)}</h4><p>${by[e.id].map(chip).join("")}</p>`).join("")]],
     rail:railH([["Citada en",`${cit.length} fichas de ${Object.keys(by).length} ejes`],["Ejes",D.ejes.filter(e=>by[e.id]).map(ejeChip).join("")],["Enlace",f.url?`<a href="${esc(f.url)}" rel="noopener" target="_blank">${esc(f.url)}</a>`:""]])})};
 
