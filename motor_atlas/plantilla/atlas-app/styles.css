@@ -1,0 +1,105 @@
+/* Plantilla «atlas-app» de motor-atlas. Común a todos los atlas: no editar por atlas.
+   La paleta de cada atlas se sobreescribe desde atlas/<id>.yaml → paleta (variables --por, --acc, --zone…).
+   Formato heredado del Atlas del poder: franja de color, secciones numeradas, láminas y fichas con raíl. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140b0e);--ink:light-dark(#170d10,#f3e9ea);--body:light-dark(#43363a,#cdbdc0);--mut:light-dark(#6e5f63,#a39195);
+--line:light-dark(#ead9dc,#3a2329);--zone:light-dark(#fbf0f1,#22131a);--zone2:light-dark(#fdf7f7,#1a0f13);
+--por:light-dark(#7d1328,#a3213d);--acc:light-dark(#b8860b,#d9a83a);
+--f1:light-dark(#7d1328,#e0566f);--f2:light-dark(#2d5f8a,#5d9bd1);--f3:light-dark(#2f7d5b,#4fb58a);--f4:light-dark(#b45309,#e8893a);--f5:light-dark(#5b3f8c,#9c7fd4);--f6:light-dark(#6b6b6b,#a7a7a7);--f7:light-dark(#0f766e,#2dd4bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,3.6vw,40px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:18px;margin:16px 0 6px}h4{font-size:16px}
+p{margin:6px 0 10px;color:var(--body);max-width:72ch}
+a{color:var(--por)}button,select,input{font:inherit;font-size:16px;color:inherit}
+.strip{position:relative;background:var(--por);color:#fff;padding:18px max(4vw,16px) 0}
+.strip p{color:#fff;opacity:.9;font-size:14px;max-width:90ch}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+.srch{position:relative;width:min(100%,340px)}
+.srch input{width:100%;min-height:44px;border-radius:8px;border:0;padding:8px 12px;background:#fff;color:#170d10}
+#res{position:absolute;z-index:20;top:48px;left:0;right:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;max-height:60vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#res a{display:block;padding:8px 12px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);font-size:14px}#res a:hover,#res a:focus{background:var(--zone)}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:16px}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:10px 13px;font-size:14px;font-weight:500;border-radius:6px 6px 0 0;opacity:.85;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a .gn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;font-size:11px;margin-right:7px;opacity:.8}
+.subs{border-bottom:1px solid var(--line);background:var(--zone2)}
+.subin{max-width:1320px;margin:0 auto;padding:8px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.pills a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:99px;min-height:40px;display:flex;align-items:center}
+.pills a:hover{background:var(--zone)}.pills a[aria-current=page]{background:var(--por);color:#fff}
+.band{padding:24px max(4vw,16px) 56px;max-width:1320px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 14px;font-size:14px;color:var(--mut)}
+.bar select{width:auto;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 8px}
+button{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.plate{background:var(--zone2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.sq{aspect-ratio:1/1;min-height:320px;max-height:78vh}.wide{aspect-ratio:16/10;min-height:340px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.side{position:sticky;top:12px}
+.mut{color:var(--mut);font-size:14px}.small{font-size:13px}
+.chip{display:inline-block;font-size:13px;padding:2px 9px;border:1px solid var(--line);border-radius:99px;margin:2px 3px 2px 0;text-decoration:none;color:var(--ink);background:var(--bg)}
+a.chip:hover{background:var(--zone)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:8px}
+dl{margin:8px 0}dt{font-weight:600;font-size:14px;margin-top:10px;color:var(--ink)}dd{margin:2px 0 0;color:var(--body)}
+.list{list-style:none;margin:0;padding:0}
+.list a{display:grid;grid-template-columns:2.2em 1fr;gap:8px;padding:9px 6px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.list a:hover,.list a[aria-current=true]{background:var(--zone)}
+.num{font-family:"Space Grotesk";font-weight:600;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{font-family:"Space Grotesk";font-weight:600}
+.warn{border-left:4px solid var(--acc);padding:8px 12px;background:var(--zone);border-radius:0 8px 8px 0;font-size:14px}
+#tip{position:fixed;pointer-events:none;z-index:30;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:6px;font-size:13px;max-width:280px;display:none}
+svg text{font-family:Inter,sans-serif}
+.node{cursor:pointer}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
+.tile{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+.tile:hover{border-color:var(--por)}.tile b{font:600 18px/1.2 "Space Grotesk"}.tile span:last-child{color:var(--body);font-size:14px;line-height:1.4}
+.art{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.art article p,.art article li{font-size:17px;line-height:1.65;max-width:72ch}
+.art article h3{margin-top:28px;font-size:22px;border-top:1px solid var(--line);padding-top:16px}
+.lead{font-size:20px!important;line-height:1.5!important;color:var(--ink)!important}
+.rail{position:sticky;top:12px}.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.crumbs a,.toc a{color:var(--por)}
+.toc{border:1px solid var(--line);border-radius:8px;padding:8px 12px;line-height:1.9}
+@media(max-width:900px){.art{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
+.btn{display:inline-block;font:600 15px/1 "Space Grotesk",sans-serif;padding:10px 16px;border-radius:8px;border:1px solid var(--por);background:var(--por);color:#fff;cursor:pointer;text-decoration:none;margin:4px 6px 4px 0}
+.btn.ghost{background:transparent;color:var(--por)}
+.subin{flex-direction:column;align-items:stretch;gap:6px}
+.stages{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.stages a{flex:none;text-decoration:none;color:var(--ink);font:600 15px/1 "Space Grotesk",sans-serif;padding:10px 14px;border-bottom:3px solid transparent;min-height:42px;display:flex;align-items:center}
+.stages a[aria-current=page]{border-bottom-color:var(--por);color:var(--por)}
+.stages a:hover{color:var(--por)}
+.sec{margin:26px 0}.sec h3{display:flex;align-items:center;gap:8px}.sec .gn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--por);color:#fff;font-size:13px}
+
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* --- añadidos del motor --- */
+.strip h1{color:#fff}
+blockquote{margin:10px 0 14px;padding:12px 16px;border-left:4px solid var(--por);background:var(--zone2);font:italic 500 18px/1.5 Georgia,"Times New Roman",serif;color:var(--ink);border-radius:0 8px 8px 0}
+.art article blockquote p{font:inherit;margin:4px 0;color:inherit}
+em.cita{font-family:Georgia,"Times New Roman",serif;color:var(--ink)}
+a.wl{text-decoration:none;border-bottom:1px solid currentColor}
+a.wl.ext{color:var(--mut)}
+.list a{grid-template-columns:2.2em 1fr}.list a span.mut{display:block;font-size:13px;line-height:1.4}
+.list a .tag{font-size:12px;color:var(--mut)}
+.pref{display:inline-block;font:600 11px/1 "Space Grotesk",sans-serif;letter-spacing:.04em;padding:3px 6px;border-radius:4px;color:#fff;vertical-align:2px;margin-right:6px}
+.heat{display:grid;gap:2px;font-size:12px}
+.heat a,.heat span{display:flex;align-items:center;justify-content:center;min-height:34px;border-radius:4px;text-decoration:none;color:var(--ink)}
+.heat .rh{justify-content:flex-start;padding:0 6px;text-align:left;line-height:1.15}
+.heat .ch{writing-mode:vertical-rl;transform:rotate(180deg);min-height:120px;justify-content:flex-start;padding:4px 0;line-height:1.1}
+.heat a[aria-current=true]{outline:3px solid var(--ink);outline-offset:1px}
+.heatwrap{overflow-x:auto}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 4px;font-size:14px;color:var(--mut)}.stat b{font:600 22px/1 "Space Grotesk";color:var(--ink);margin-right:4px}
+.cyc text{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+.cyc .n{cursor:pointer}.cyc .n:focus{outline:none}.cyc .n:focus circle,.cyc .n.on circle{stroke:var(--ink);stroke-width:3}
+.tile .bar2{height:4px;border-radius:2px;background:var(--zone);overflow:hidden;margin-top:6px}.tile .bar2 b{display:block;height:100%;background:var(--por)}

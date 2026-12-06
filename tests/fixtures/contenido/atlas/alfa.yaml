@@ -3,3 +3,10 @@ nombre: ALFA
 hub: ALFA
 ejes:
   - {id: x, label: Equis, categoria: Eje de prueba., que: Texto del eje.}
+intro: Atlas de **prueba**.
+paleta:
+  --por: light-dark(#0f5f63,#2a8f8f)
+secciones:
+  - {id: s1, label: Sección uno, descripcion: Agrupa el eje x., ejes: [x]}
+laminas:
+  - {id: l1, label: Lámina, tipo: ciclo, nodos: [CREA-Uno, ESTADO-Puente]}

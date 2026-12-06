@@ -4,8 +4,10 @@ Convierte las fichas de [`ecosistema-conocimiento`](https://github.com/maguisso/
 
 ```bash
 pip install pyyaml
-python3 -m motor_atlas construir --contenido ../ecosistema-conocimiento --salida dist
-python3 -m motor_atlas construir --contenido ../ecosistema-conocimiento --atlas poiesis   # uno solo
+python3 -m motor_atlas construir --contenido ../ecosistema-conocimiento --salida dist                  # web de varias páginas
+python3 -m motor_atlas construir --contenido ../ecosistema-conocimiento --salida dist --formato grafo  # grafo D3 clásico
+python3 -m motor_atlas construir --contenido ../ecosistema-conocimiento --salida dist --formato ambos  # los dos
+python3 -m motor_atlas construir --contenido ../ecosistema-conocimiento --atlas poiesis               # uno solo
 python3 -m motor_atlas validar   --contenido ../ecosistema-conocimiento
 ```
 
@@ -13,13 +15,21 @@ Sale:
 
 ```
 dist/
-  index.html          portal: todos los atlas + matriz de fichas puente
-  ecosistema.json     todas las fichas con sus metadatos (para scripts e IA)
-  <atlas>/index.html  grafo D3 autocontenido: funciona sin internet, también en el móvil
-  <atlas>/data.json   el objeto FULL del grafo + los enlaces a otros atlas
+  index.html                 portal: todos los atlas + matriz de fichas puente
+  ecosistema.json            todas las fichas con sus metadatos (para scripts e IA)
+  <atlas>/index.html         formato atlas-app: portada, secciones, ejes, fichas, fuentes, cruces, láminas y grafo
+  <atlas>/app/               plantilla común (app.js, styles.css, d3.min.js), idéntica en todos los atlas
+  <atlas>/content/           atlas.json y paleta.css: lo único que cambia de un atlas a otro
+  grafo/<atlas>/index.html   formato grafo (con --formato grafo o ambos): un solo HTML autocontenido
 ```
 
-## Cómo funciona
+Los dos formatos funcionan sin internet y abriendo el archivo con doble clic: los datos van incrustados en el HTML y D3 viaja con la web.
+
+## Formato atlas-app
+
+Web de varias páginas al estilo del Atlas del poder. La plantilla (`motor_atlas/plantilla/atlas-app/`) no sabe nada de ningún atlas: todo sale de `content/atlas.json`, que se construye con las fichas y con `atlas/<id>.yaml`. Las claves `intro`, `paleta`, `secciones` y `laminas` del yaml están documentadas en el README del repo de contenido. Las fichas de otro atlas enlazan a su página en ese atlas (`../<atlas>/#f-ID`).
+
+## Cómo funciona el formato grafo
 
 1. **Importa el contrato del contenido.** Lee `schema/validar.py` del repo de contenido y comprueba su `schema_version`. Si hay errores de validación, no construye nada.
 2. **Monta el objeto `FULL`** de cada atlas con el esquema exacto de `grafo-navegable-d3`: un nodo por eje de `atlas/<id>.yaml`, un nodo por ficha del atlas, un eje automático «Fuentes» y los `conectado` que caen dentro del atlas.

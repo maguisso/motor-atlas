@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITULO}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<link rel="stylesheet" href="app/styles.css">
+{{PALETA}}
+</head>
+<body>
+<header class="strip">
+  <div class="top">
+    <div>
+      <h1>{{NOMBRE}}</h1>
+      <p>{{DESCRIPCION}}</p>
+    </div>
+    <div class="srch" role="search">
+      <input id="q" type="search" placeholder="Buscar fichas, mitos, fuentes…" aria-label="Buscar en el atlas" autocomplete="off">
+      <div id="res" hidden></div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+</header>
+<nav class="subs" id="subs" aria-label="Vistas"></nav>
+<main class="band" id="main"><p class="mut">Cargando el atlas…</p></main>
+<div id="tip" role="tooltip"></div>
+{{DATOS}}
+<script src="app/app.js"></script>
+</body>
+</html>
