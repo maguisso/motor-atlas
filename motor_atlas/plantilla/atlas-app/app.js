@@ -130,8 +130,8 @@ VIEWS.fuente=()=>{const f=D.fuentes[sel.fu],ids=Object.keys(D.fuentes).sort((a,b
 VIEWS.externa=()=>{const x=X(sel.x);if(!x){$("#main").innerHTML=`<p>Esta ficha no está en el atlas.</p>`;return}
   const cit=back(x.id);
   article({back:["#inicio","Inicio"],kicker:`<span class="pref" style="background:${pcol(x.id)}">${esc(pinfo(x.id)[0])}</span>Ficha de otro atlas`,title:x.label,lead:x.categoria,
-    secs:[["Dónde vive",`<p>Esta ficha pertenece a ${(x.atlas||[]).map(a=>`<a href="../${encodeURIComponent(a)}/#f-${encodeURIComponent(x.id)}"><strong>${esc(D.titulos[a]||a)}</strong></a>`).join(", ")||"otro atlas"}. Aquí solo aparece como puente: su texto completo está en ese atlas.</p>`],["Fichas de este atlas que la enlazan",`<p>${cit.map(chip).join("")}</p>`]],
-    rail:railH([["Atlas",(x.atlas||[]).map(a=>`<a class="chip" href="../${encodeURIComponent(a)}/#f-${encodeURIComponent(x.id)}">${esc(D.titulos[a]||a)} ↗</a>`).join("")]])})};
+    secs:[["Dónde vive",`<p>Esta ficha pertenece a ${(x.atlas||[]).map(a=>`<a href="../${encodeURIComponent(a)}/index.html#f-${encodeURIComponent(x.id)}"><strong>${esc(D.titulos[a]||a)}</strong></a>`).join(", ")||"otro atlas"}. Aquí solo aparece como puente: su texto completo está en ese atlas.</p>`],["Fichas de este atlas que la enlazan",`<p>${cit.map(chip).join("")}</p>`]],
+    rail:railH([["Atlas",(x.atlas||[]).map(a=>`<a class="chip" href="../${encodeURIComponent(a)}/index.html#f-${encodeURIComponent(x.id)}">${esc(D.titulos[a]||a)} ↗</a>`).join("")]])})};
 
 /* ---------- fuentes ---------- */
 VIEWS.fuentes=()=>{const ids=Object.keys(D.fuentes).sort((a,b)=>back(b).length-back(a).length);

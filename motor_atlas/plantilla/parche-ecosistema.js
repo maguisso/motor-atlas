@@ -14,7 +14,7 @@
   function urlExterna(id) {
     const x = E.externos[id];
     if (!x || !x.atlas) return null;
-    return '../' + encodeURIComponent(x.atlas) + '/#' + encodeURIComponent(id);
+    return '../' + encodeURIComponent(x.atlas) + '/index.html#' + encodeURIComponent(id);
   }
 
   function enlace(texto, href, titulo) {
@@ -56,7 +56,7 @@
     if (otros.length) {
       linksEl.appendChild(cabecera('También en'));
       otros.forEach(a => {
-        linksEl.appendChild(enlace('◇ ' + (E.titulos[a] || a), '../' + encodeURIComponent(a) + '/#' + encodeURIComponent(d.id)));
+        linksEl.appendChild(enlace('◇ ' + (E.titulos[a] || a), '../' + encodeURIComponent(a) + '/index.html#' + encodeURIComponent(d.id)));
       });
     }
     if (d.id && d.type !== 'hub') {

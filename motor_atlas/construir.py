@@ -222,7 +222,7 @@ def verificar_html(h: str) -> list[str]:
 def render_portal(corpus, val, resumen: list[dict]) -> str:
     filas = []
     for r in resumen:
-        enlace = f'<a href="{html.escape(r["id"])}/">{html.escape(r["nombre"])}</a>' if r["fichas"] else html.escape(r["nombre"])
+        enlace = f'<a href="{html.escape(r["id"])}/index.html">{html.escape(r["nombre"])}</a>' if r["fichas"] else html.escape(r["nombre"])
         filas.append(
             f'<li class="atlas"><div class="t">{enlace}</div>'
             f'<div class="d">{html.escape(r["titulo"])}</div>'
