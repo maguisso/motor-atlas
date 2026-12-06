@@ -222,7 +222,7 @@ def verificar_html(h: str) -> list[str]:
 def render_portal(corpus, val, resumen: list[dict]) -> str:
     filas = []
     for r in resumen:
-        enlace = f'<a href="{html.escape(r["id"])}/">{html.escape(r["nombre"])}</a>' if r["fichas"] else html.escape(r["nombre"])
+        enlace = f'<a href="{html.escape(r["id"])}/index.html">{html.escape(r["nombre"])}</a>' if r["fichas"] else html.escape(r["nombre"])
         filas.append(
             f'<li class="atlas"><div class="t">{enlace}</div>'
             f'<div class="d">{html.escape(r["titulo"])}</div>'
@@ -289,17 +289,37 @@ def construir(contenido, salida, solo=None, offline=True, forzar=False, verbose=
         log(f"atlas {aid}: {n_fichas} fichas → {d / 'index.html'}")
 
     if not solo:
-        (salida / "index.html").write_text(render_portal(corpus, val, resumen), encoding="utf-8")
-        inf = val.informe(corpus)
-        eco_json = {
-            "schema_version": val.SCHEMA_VERSION,
-            "atlas": resumen,
-            "puentes": inf["puentes"],
-            "fichas": [
-                {k: f.meta.get(k) for k in ("id", "label", "short", "tipo", "categoria", "atlas", "ejes", "fuentes", "estado")}
-                | {"conectado": f.conectado, "ruta": str(f.ruta.relative_to(contenido))}
-                for f in sorted(corpus.fichas.values(), key=lambda f: f.id)
-            ],
-        }
-        (salida / "ecosistema.json").write_text(json.dumps(eco_json, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        escribir_portal(corpus, val, contenido, salida, resumen)
     return {"atlas": resumen, "errores": corpus.errores, "avisos": corpus.avisos}
+
+
+def resumen_atlas(corpus, val) -> list[dict]:
+    out = []
+    for aid in sorted(corpus.atlas):
+        at = corpus.atlas[aid]
+        ejes_con_fichas = {corpus.eje_de(f, aid) for f in corpus.fichas_de(aid)}
+        out.append({
+            "id": aid, "nombre": str(at.datos.get("nombre") or aid),
+            "titulo": str(at.datos.get("titulo") or ""), "fichas": len(corpus.fichas_de(aid)),
+            "ejes": sum(1 for e in at.ejes if isinstance(e, dict) and e.get("id") in ejes_con_fichas),
+        })
+    return out
+
+
+def escribir_portal(corpus, val, contenido: Path, salida: Path, resumen=None) -> None:
+    """Portal (index.html con todos los atlas y la matriz de puentes) + ecosistema.json."""
+    resumen = resumen or resumen_atlas(corpus, val)
+    salida.mkdir(parents=True, exist_ok=True)
+    (salida / "index.html").write_text(render_portal(corpus, val, resumen), encoding="utf-8")
+    inf = val.informe(corpus)
+    eco_json = {
+        "schema_version": val.SCHEMA_VERSION,
+        "atlas": resumen,
+        "puentes": inf["puentes"],
+        "fichas": [
+            {k: f.meta.get(k) for k in ("id", "label", "short", "tipo", "categoria", "atlas", "ejes", "fuentes", "estado")}
+            | {"conectado": f.conectado, "ruta": str(f.ruta.relative_to(contenido))}
+            for f in sorted(corpus.fichas.values(), key=lambda f: f.id)
+        ],
+    }
+    (salida / "ecosistema.json").write_text(json.dumps(eco_json, ensure_ascii=False, indent=1, default=str), encoding="utf-8")

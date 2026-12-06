@@ -198,6 +198,7 @@ def cargar(raiz: Path | str) -> Corpus:
             if eje["id"] in vistos:
                 errores.append(f"{ruta}: eje duplicado '{eje['id']}'")
             vistos.add(eje["id"])
+        _validar_presentacion(ruta, datos, vistos, errores)
         atlas[aid] = Atlas(aid, ruta, datos)
 
     # ---- fichas y fuentes
@@ -227,7 +228,53 @@ def cargar(raiz: Path | str) -> Corpus:
 
     corpus = Corpus(raiz, config, fichas, atlas, errores, avisos)
     _validar_fichas(corpus)
+    _validar_laminas(corpus)
     return corpus
+
+
+PALETA_CLAVE = re.compile(r"--[a-z0-9-]+")
+PALETA_VALOR = re.compile(r"[#a-zA-Z0-9(),.% -]+")
+
+
+def _validar_presentacion(ruta: Path, datos: dict, ejes: set, errores: list[str]) -> None:
+    """Claves opcionales de presentación del atlas: intro, paleta, secciones, laminas."""
+    for k, v in (datos.get("paleta") or {}).items():
+        if not PALETA_CLAVE.fullmatch(str(k)) or not PALETA_VALOR.fullmatch(str(v)):
+            errores.append(f"{ruta}: paleta '{k}: {v}' no válida (clave --nombre, valor de color CSS)")
+    usados: dict[str, str] = {}
+    ids = set()
+    for s in datos.get("secciones") or []:
+        if not isinstance(s, dict) or not s.get("id") or not s.get("label") or not s.get("ejes"):
+            errores.append(f"{ruta}: cada sección necesita 'id', 'label' y 'ejes' ({s!r})")
+            continue
+        if s["id"] in ids:
+            errores.append(f"{ruta}: sección duplicada '{s['id']}'")
+        ids.add(s["id"])
+        for e in s["ejes"]:
+            if e not in ejes:
+                errores.append(f"{ruta}: la sección '{s['id']}' cita el eje inexistente '{e}'")
+            elif e in usados:
+                errores.append(f"{ruta}: el eje '{e}' está en dos secciones ('{usados[e]}' y '{s['id']}')")
+            usados[e] = s["id"]
+    if datos.get("secciones"):
+        for e in sorted(ejes - set(usados)):
+            errores.append(f"{ruta}: el eje '{e}' no está en ninguna sección")
+    for l in datos.get("laminas") or []:
+        if not isinstance(l, dict) or not l.get("id") or not l.get("nodos"):
+            errores.append(f"{ruta}: cada lámina necesita 'id' y 'nodos' ({l!r})")
+        elif (l.get("tipo") or "ciclo") != "ciclo":
+            errores.append(f"{ruta}: lámina '{l['id']}': tipo '{l.get('tipo')}' no soportado (solo 'ciclo')")
+
+
+def _validar_laminas(c: "Corpus") -> None:
+    for at in c.atlas.values():
+        ids = {f.id for f in c.fichas_de(at.id)}
+        for l in at.datos.get("laminas") or []:
+            if not isinstance(l, dict):
+                continue
+            for x in list(l.get("nodos") or []) + ([l["centro"]] if l.get("centro") else []):
+                if x not in ids:
+                    c.errores.append(f"atlas/{at.id}.yaml: la lámina '{l.get('id')}' cita '{x}', que no es una ficha de este atlas")
 
 
 def _validar_fichas(c: Corpus) -> None:
