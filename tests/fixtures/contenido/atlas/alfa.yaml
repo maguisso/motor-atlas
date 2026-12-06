@@ -1,0 +1,5 @@
+id: alfa
+nombre: ALFA
+hub: ALFA
+ejes:
+  - {id: x, label: Equis, categoria: Eje de prueba., que: Texto del eje.}

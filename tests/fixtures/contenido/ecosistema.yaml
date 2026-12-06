@@ -1,0 +1,36 @@
+# Contrato del ecosistema. Lo leen el validador (schema/validar.py) y el motor (motor-atlas).
+# Subir schema_version solo cuando cambie algo que rompa fichas existentes.
+schema_version: 1
+
+# Registro de prefijos. Un prefijo = un territorio = una carpeta.
+# Añadir un territorio nuevo (PODER, ARTE, GEOPOL...) = una línea aquí + su carpeta.
+prefijos:
+  CREA:
+    carpeta: fichas/crea
+    descripcion: Creatividad y proceso creativo
+  MITO:
+    carpeta: fichas/mito
+    descripcion: Mitos, arquetipos y figuras
+  SIS:
+    carpeta: fichas/sis
+    descripcion: Sistemas y complejidad
+  ESTADO:
+    carpeta: fichas/estado
+    descripcion: Frameworks de Luis (5 Estados, liminalidad, ciclos). Hub común del ecosistema
+  FUENTE:
+    carpeta: fuentes
+    descripcion: Una nota por libro, artículo, charla o conversación
+
+tipos: [concepto, puente, hub, fuente]
+estados: [borrador, completo, obsoleto]
+
+# Qué encabezado de sección (### …) alimenta qué bloque del panel del grafo.
+# Se compara sin tildes y en mayúsculas. Las secciones no listadas se
+# añaden, con su encabezado, al bloque "concepto".
+secciones:
+  QUE: que
+  QUE ES: que
+  CONTEXTO: contexto
+  CONCEPTO: concepto
+  CONCEPTO TRATADO: concepto
+  DEFINICION: definicion

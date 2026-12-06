@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>{{PROJECT}} — Atlas Grafo Navegable</title>
+<style>
+  :root {
+    /* Tema oscuro: fondo casi negro, dorado para ejes, azul suave para
+       conceptos — texto crema cálido para lectura larga */
+    --bg: #0b0b0f;
+    --panel-bg: rgba(18,18,23,0.95);
+    --axis-color: #e0a94a;
+    --axis-color-open: #ffcf6b;
+    --concept-color: #6fb3ff;
+    --link-color: rgba(255,255,255,0.14);
+    --text: #eae6da;
+    --text-dim: #8f8b83;
+    --accent: #e0a94a;
+    --hairline: rgba(255,255,255,0.08);
+    --hairline-strong: rgba(255,255,255,0.14);
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  #graph { width: 100vw; height: 100vh; display: block; cursor: grab; }
+  #graph:active { cursor: grabbing; }
+
+  #header {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 22px 30px 10px 30px;
+    z-index: 10;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(11,11,15,0.92), rgba(11,11,15,0));
+  }
+  #header h1 {
+    margin: 0; font-size: 21px; letter-spacing: -0.01em;
+    font-weight: 600; color: var(--text);
+  }
+  #header p {
+    margin: 4px 0 0 0; font-size: 12.5px; color: var(--text-dim);
+    font-family: -apple-system, sans-serif;
+  }
+
+  #search-box {
+    position: fixed; top: 22px; right: 30px; z-index: 20;
+    pointer-events: auto;
+  }
+  #search-box input {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--hairline-strong);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: -apple-system, sans-serif;
+    width: 220px;
+    outline: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  }
+  #search-box input:focus { border-color: var(--accent); }
+  #search-box input::placeholder { color: var(--text-dim); }
+
+  #panel-search-box {
+    margin-top: 6px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  #panel-search-box .panel-search-label {
+    font-family: -apple-system, sans-serif;
+    font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 8px;
+  }
+  #panel-search-box input {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--hairline-strong);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: -apple-system, sans-serif;
+    width: 100%;
+    box-sizing: border-box;
+    outline: none;
+  }
+  #panel-search-box input:focus { border-color: var(--accent); }
+  #panel-search-box input::placeholder { color: var(--text-dim); }
+
+  #legend {
+    position: fixed; bottom: 20px; left: 30px; z-index: 10;
+    font-family: -apple-system, sans-serif;
+    font-size: 11.5px; color: var(--text-dim);
+    display: flex; flex-direction: column; gap: 7px; align-items: flex-start;
+    width: 210px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 12px 14px;
+    pointer-events: none;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.3);
+  }
+  #legend span { line-height: 1.3; }
+  #legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  #legend .line-sample { display: inline-block; width: 22px; height: 0; margin-right: 6px; vertical-align: middle; border-top-width: 2px; border-top-style: solid; }
+  #legend .line-sample.weak { border-top-style: dashed; border-top-width: 1.5px; opacity: 0.7; }
+
+  /* --- highlight states: active node + its related network, everything else dims --- */
+  .node.is-dimmed circle { opacity: 0.2; transition: opacity 0.25s; }
+  .node.is-dimmed text { opacity: 0.18; transition: opacity 0.25s; }
+  .node circle, .node text { transition: opacity 0.25s; }
+  .node.is-active circle {
+    stroke: var(--accent); stroke-width: 2px;
+    filter: drop-shadow(0 2px 6px rgba(224,169,74,0.4));
+  }
+  .node.is-active text { fill: var(--accent) !important; font-weight: 600 !important; }
+  .node.is-related circle { stroke: var(--accent); stroke-width: 1.4px; }
+  .node.is-related text { fill: var(--accent) !important; }
+  line.is-dimmed { opacity: 0.04 !important; transition: opacity 0.25s; }
+  line.is-active-link { opacity: 0.85 !important; stroke-width: 1.6px !important; transition: opacity 0.25s; }
+  line { transition: opacity 0.25s; }
+
+  /* --- central hub node --- */
+  .node-hub circle { filter: drop-shadow(0 3px 10px rgba(224,169,74,0.32)); }
+
+  #panel {
+    position: fixed; top: 0; right: 0; height: 100%;
+    width: 440px; max-width: 90vw;
+    background: var(--panel-bg);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-left: 1px solid var(--hairline);
+    box-shadow: -16px 0 40px rgba(0,0,0,0.4);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    z-index: 30;
+    padding: 34px 32px;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  #panel.open { transform: translateX(0); }
+  #panel .kicker {
+    font-family: -apple-system, sans-serif;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 10px;
+  }
+  #panel h2 {
+    font-size: 23px; font-weight: 600; margin: 0 0 16px 0;
+    color: var(--text); line-height: 1.3; letter-spacing: -0.01em;
+  }
+  #panel .categoria {
+    font-size: 15px; line-height: 1.6; color: var(--text);
+    margin-bottom: 20px; font-style: italic;
+    border-left: 2px solid var(--accent);
+    padding-left: 14px;
+  }
+  #panel .block { margin-bottom: 18px; }
+  #panel .block h4 {
+    font-family: -apple-system, sans-serif;
+    font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-dim); margin: 0 0 6px 0;
+  }
+  #panel .block .block-text {
+    font-size: 14px; line-height: 1.62; margin: 0 0 12px 0; color: var(--text);
+    white-space: pre-wrap;
+  }
+  #panel .block .block-text:last-child { margin-bottom: 0; }
+  /* frases/citas literales del markdown original (*cursiva* y "comillas") —
+     nunca deben verse como asteriscos crudos: se renderizan en cursiva con
+     un color distinto (ciruela cálido) que se lee bien sobre el fondo crema */
+  #panel .block .block-text em.lit, #panel .categoria em.lit {
+    font-style: italic; color: #c99bd6;
+  }
+  #panel .block .block-text strong, #panel .categoria strong {
+    font-weight: 600; color: var(--text);
+  }
+  /* encabezados ### del markdown original, convertidos en un subtítulo de
+     bloque en vez de dejar los símbolos # crudos o fundirlos con el resto
+     del párrafo (era la causa de "todo de un tirón, sin párrafos") */
+  #panel .block .block-text strong.subhead {
+    display: block; margin: 14px 0 4px 0; font-size: 12.5px;
+    letter-spacing: 0.03em; text-transform: uppercase; color: var(--accent);
+  }
+  #panel .block .block-text strong.subhead:first-child { margin-top: 0; }
+  #panel .block .block-text .li-item { display: block; padding-left: 1.1em; text-indent: -1.1em; }
+  /* tablas markdown ("| a | b |") convertidas en <table> real (ver
+     renderTables en el JS) — antes se veían las barras y guiones crudos */
+  #panel .block .block-text table.lite-table {
+    width: 100%; border-collapse: collapse; margin: 10px 0 14px 0;
+    font-size: 12.5px; white-space: normal;
+  }
+  #panel .block .block-text table.lite-table th,
+  #panel .block .block-text table.lite-table td {
+    border: 1px solid var(--hairline-strong);
+    padding: 6px 8px; text-align: left; vertical-align: top; line-height: 1.4;
+  }
+  #panel .block .block-text table.lite-table th {
+    font-family: -apple-system, sans-serif;
+    font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--accent); background: rgba(255,255,255,0.04);
+  }
+  #panel .block .block-text table.lite-table tr:nth-child(even) td {
+    background: rgba(255,255,255,0.02);
+  }
+  /* wikilinks [[...]] del markdown original de Obsidian: no tienen sentido
+     como [[corchetes]] crudos fuera de Obsidian, así que se muestran como
+     una referencia clicable — al pulsarla, salta a esa ficha del grafo. */
+  #panel .block .block-text .wikilink, #panel .categoria .wikilink {
+    color: var(--axis-color-open); cursor: pointer;
+    text-decoration: underline dotted; text-underline-offset: 2px;
+  }
+  #panel .block .block-text .wikilink:hover, #panel .categoria .wikilink:hover {
+    color: var(--accent); text-decoration-style: solid;
+  }
+  #panel .meta {
+    font-family: -apple-system, sans-serif;
+    font-size: 12px; color: var(--text-dim);
+    border-top: 1px solid var(--hairline);
+    padding-top: 14px; margin-top: 6px;
+  }
+  #panel .close-btn {
+    position: absolute; top: 20px; right: 24px;
+    background: none; border: none; color: var(--text-dim);
+    font-size: 22px; cursor: pointer; line-height: 1;
+    font-family: -apple-system, sans-serif;
+  }
+  #panel .close-btn:hover { color: var(--text); }
+  /* botón normal (no position:absolute) para que empuje el resto del
+     contenido hacia abajo en el flujo normal — si fuera absolute se
+     solapaba con el buscador que está justo debajo */
+  #panel .back-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin: 0 0 16px 0; max-width: fit-content;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--hairline-strong);
+    color: var(--text-dim); font-size: 12px;
+    font-family: -apple-system, sans-serif;
+    padding: 5px 12px 5px 10px; border-radius: 14px; cursor: pointer;
+  }
+  #panel .back-btn:hover { color: var(--text); border-color: var(--accent); }
+  #panel .links-list { margin-top: 20px; }
+  #panel .links-list .links-heading {
+    font-family: -apple-system, sans-serif;
+    font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 8px;
+  }
+  #panel .links-list a {
+    display: block;
+    font-size: 13px;
+    color: var(--concept-color);
+    text-decoration: none;
+    padding: 4px 0;
+    font-family: -apple-system, sans-serif;
+    cursor: pointer;
+  }
+  #panel .links-list a:hover { text-decoration: underline; }
+
+  #node-count {
+    position: fixed; bottom: 20px; right: 30px; z-index: 10;
+    font-family: -apple-system, sans-serif;
+    font-size: 11px; color: var(--text-dim);
+    pointer-events: none;
+  }
+  #hint {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    font-family: -apple-system, sans-serif; font-size: 12px; color: var(--text-dim);
+    pointer-events: none; z-index: 10; text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>{{PROJECT}} — Atlas</h1>
+  <p>Haz clic en un eje (círculo dorado) para desplegar sus conceptos · haz clic en un concepto para abrir su ficha</p>
+</div>
+
+<div id="search-box">
+  <input type="text" id="search-input" placeholder="Buscar eje o concepto…" autocomplete="off">
+</div>
+
+<div id="legend">
+  <span><span class="dot" style="background:var(--accent)"></span>HUB — centro del Atlas</span>
+  <span><span class="dot" style="background:var(--axis-color)"></span>Eje (clic para desplegar)</span>
+  <span><span class="dot" style="background:var(--concept-color)"></span>Concepto (clic para abrir)</span>
+  <span><span class="line-sample" style="border-color:var(--concept-color)"></span>Relación fuerte (pertenece al eje)</span>
+  <span><span class="line-sample weak" style="border-color:var(--concept-color)"></span>Relación débil (conectado, otro eje)</span>
+</div>
+
+<div id="node-count"></div>
+<div id="hint">Doble clic en el fondo para recentrar y colapsar todo</div>
+
+<svg id="graph"></svg>
+
+<div id="panel">
+  <button class="close-btn" onclick="closePanel()">&times;</button>
+  <button class="back-btn" id="panel-back-btn" onclick="goBack()" style="display:none">&larr; Volver</button>
+  <div id="panel-search-box">
+    <div class="panel-search-label">Buscar otro eje o concepto</div>
+    <input type="text" id="panel-search-input" placeholder="Buscar eje o concepto… (Enter para ir)" autocomplete="off">
+  </div>
+  <div class="kicker" id="panel-kicker">Concepto</div>
+  <h2 id="panel-title"></h2>
+  <div class="categoria" id="panel-categoria"></div>
+  <div id="panel-blocks"></div>
+  <div class="links-list" id="panel-links"></div>
+  <div class="meta" id="panel-meta"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+// ============================================================
+// {{FULL_DATA_JSON}}
+// Sustituye este bloque completo por tu propio objeto FULL, con
+// exactamente esta forma (ver SKILL.md de grafo-navegable-d3 para
+// el esquema completo de campos):
+// const FULL = {
+//   "nodes": [
+//     { "id": "AXIS::NombreEje", "label": "NombreEje", "type": "axis",
+//       "categoria": "...", "que": null, "contexto": null, "concepto": null,
+//       "definicion": null, "conectado": [] },
+//     { "id": "PROYECTO-Id-unico-del-concepto", "label": "Título largo",
+//       "short": "Etiqueta corta (2-4 palabras)", "type": "concept",
+//       "categoria": "una frase que resume el nodo",
+//       "que": "bloque largo — qué es / qué pasó",
+//       "contexto": "bloque largo — contexto",
+//       "concepto": "bloque largo — el concepto tratado, generalizable",
+//       "definicion": "bloque largo — opcional",
+//       "conectado": ["otro-id-1", "otro-id-2"] }
+//   ],
+//   "links": [ { "source": "AXIS::NombreEje", "target": "PROYECTO-Id-unico-del-concepto" } ]
+// };
+const FULL = {"nodes": [], "links": []};
+
+const allNodeById = new Map(FULL.nodes.map(d => [d.id, d]));
+const axisNodes = FULL.nodes.filter(d => d.type === 'axis');
+const conceptNodes = FULL.nodes.filter(d => d.type === 'concept');
+
+// every concept's total enlaces: its own axis (1) + every ficha it cites in
+// "conectado" (outgoing) + every OTHER ficha that cites it back (incoming) —
+// counting only outgoing made almost every concept look identical (nearly
+// all fichas cite 2-3 "conectado" others, so the range was 3-4 total and the
+// size difference was imperceptible: "los nodos parecen todos iguales").
+// Counting incoming references too spreads the real range out to 3-14,
+// which is what actually varies from ficha to ficha and is worth showing.
+const conceptIncoming = new Map();
+conceptNodes.forEach(c => {
+  (c.conectado || []).forEach(otherId => {
+    conceptIncoming.set(otherId, (conceptIncoming.get(otherId) || 0) + 1);
+  });
+});
+const conceptDegree = new Map();
+conceptNodes.forEach(c => {
+  const out = (c.conectado || []).length;
+  const incoming = conceptIncoming.get(c.id) || 0;
+  conceptDegree.set(c.id, 1 + out + incoming); // 1 = its own axis membership
+});
+// linear, not sqrt — with a range as narrow as 3-14, sqrt compresses the
+// difference back down to almost nothing; linear keeps it visible
+// reducido a la mitad respecto a la versión anterior (Luis: "las esferas
+// centrales son demasiado grandes, ocupan demasiado espacio") — sigue
+// siendo una diferencia clara nodo a nodo, solo que en una escala más
+// discreta: ahora spans roughly 4px a 12px.
+// lineal se disparaba con los conceptos más citados del atlas — un nodo
+// como "5 Estados" o "Liminalidad", enlazado desde decenas de otras fichas,
+// llegaba a grado 127 y salía como un círculo de ~70px, gigantesco frente a
+// los ~3px de un concepto normal ("demasiado grandes"). Raíz cuadrada +
+// techo duro comprime ese rango a algo legible sin que todos se vean igual.
+function conceptRadius(d) { return Math.min(9, 1 + Math.sqrt(conceptDegree.get(d.id) || 3) * 0.9); }
+
+// map axis -> list of concept ids
+const axisToConcepts = new Map();
+FULL.links.forEach(l => {
+  if (!axisToConcepts.has(l.source)) axisToConcepts.set(l.source, []);
+  axisToConcepts.get(l.source).push(l.target);
+});
+// axis size scales with how many fichas hang off it (range ~5-13 across this
+// atlas) — linear, not sqrt, for the same reason as conceptRadius above:
+// sqrt compresses a narrow range back down until every axis looks the same
+// reducido a la mitad (Luis: "las esferas centrales son demasiado grandes,
+// ocupan demasiado espacio") — mantiene la diferencia visible entre un eje
+// con 5 fichas y uno con 13, pero en una escala mucho más discreta: ahora
+// spans roughly 9px a 18.5px.
+// lineal se disparaba con ejes muy desiguales (un eje con 94 fichas frente
+// a uno con 1 daba un radio de 115px — "demasiado grandes, no aportan
+// nada"). raíz cuadrada comprime ese rango a algo legible sin que todos
+// los ejes se vean iguales: de ~5px (1 ficha) a ~17px (94 fichas).
+function axisRadius(d) { return 4 + Math.sqrt((axisToConcepts.get(d.id) || []).length) * 1.3; }
+
+document.getElementById('node-count').textContent =
+  axisNodes.length + ' ejes · ' + conceptNodes.length + ' conceptos · clic para explorar';
+
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+const svg = d3.select('#graph')
+  .attr('viewBox', [-width/2, -height/2, width, height]);
+
+const container = svg.append('g');
+const linkLayer = container.append('g');
+const weakLinkLayer = container.append('g');
+const nodeLayer = container.append('g');
+
+// central hub node — every axis radiates from this single point, giving
+// the whole atlas a literal center ("HUB del que parte todo")
+const hubNode = { id: '__HUB__', type: 'hub', label: '{{HUB_LABEL}}', x: 0, y: 0, x0: 0, y0: 0, fx: 0, fy: 0 };
+allNodeById.set(hubNode.id, hubNode);
+
+// radius scales with the number of axes, but sub-linearly (sqrt) — 48px
+// per axis was tuned for atlases with a dozen-ish ejes; an atlas the size
+// of MNEMOSYNE (66 ejes) blew that up to a ring of radius ~3168px, and the
+// zoom floor below couldn't zoom out far enough to compensate, so the hub
+// and axes opened miles apart off-screen ("salen super lejos"). sqrt keeps
+// the ring from ballooning linearly with atlas size while still spacing
+// out more axes than fewer.
+const R = Math.max(220, Math.sqrt(axisNodes.length) * 210);
+// pick a zoom level that comfortably frames the ring of axis nodes,
+// instead of a fixed scale tuned for a much larger atlas — no hard floor:
+// a big atlas (many axes -> big R) needs to be allowed to zoom out past
+// 0.55 to actually fit the ring on screen, or this calculation is pointless.
+const initialZoomScale = Math.max(0.12, Math.min(2, (Math.min(width, height) * 0.52) / (R + 140)));
+
+const zoom = d3.zoom()
+  .scaleExtent([0.15, 10])
+  .on('zoom', (event) => container.attr('transform', event.transform));
+svg.call(zoom);
+svg.call(zoom.transform, d3.zoomIdentity.scale(initialZoomScale));
+
+// live working sets (start with axis nodes only, spread in a circle)
+// x0/y0 are each axis's "home" position — a stronger anchor than radial
+// distance alone, so expanding one axis's children can't drag its own
+// circle away from its slot in the ring (the "drifts downward" bug)
+axisNodes.forEach((d, i) => {
+  const angle = (i / axisNodes.length) * 2 * Math.PI;
+  d.x = R * Math.cos(angle);
+  d.y = R * Math.sin(angle);
+  d.x0 = d.x;
+  d.y0 = d.y;
+  d.expanded = false;
+  // NOT hard-pinned (no fx/fy) — a strong spring anchor (see axisAnchorX/Y
+  // below) holds each axis close to its radial slot (x0,y0) while still
+  // letting it drift a few pixels under collision + jitter, which is what
+  // makes the graph read as alive instead of a frozen diagram
+});
+
+let liveNodes = [hubNode, ...axisNodes.slice()];
+// hub → axis spokes: faint, thin — these are structural to the layout
+// (the hub is always the literal center) but visually the weakest link,
+// distinguishing the HUB from the eje/concepto strong-membership lines
+let liveLinks = axisNodes.map(a => ({ source: hubNode.id, target: a.id, kind: 'hub' }));
+const liveNodeSet = new Set(liveNodes.map(d => d.id));
+
+function conceptLinkDistance(t) {
+  // more siblings under the same axis -> more room needed per node
+  const n = t._siblingCount || 1;
+  return Math.max(55, Math.min(260, n * 9));
+}
+
+function collisionRadius(d) {
+  if (d.type === 'hub') return 62;
+  if (d.type === 'axis') {
+    // axis labels render bold serif at 12.5px — reserve enough room that
+    // labels don't overlap, but modestly: this radius used to be inflated
+    // enough (labelLen * 5.6) that it forced the whole ring far apart to
+    // avoid collisions. Text extends mostly to one side of the node, not
+    // symmetrically, so a smaller circular reservation is enough in practice.
+    const labelLen = (d.label || '').length;
+    const circleR = axisRadius(d);
+    return Math.max(circleR + 16, 16 + labelLen * 2.3);
+  }
+  const labelLen = (d.short || d.label || '').length;
+  return Math.max(conceptRadius(d) + 8, 10 + labelLen * 2.9);
+}
+
+// axis charge scales down when there are few axes: a handful of nodes
+// repelling each other at full strength with nothing else to hold them
+// in place will simply fly apart until the canvas looks empty
+const axisChargeStrength = axisNodes.length >= 20 ? -900 : -900 * (axisNodes.length / 20);
+
+// hard ceiling on how far ANY node may drift from the center — a safety
+// net so a click never sends a node (or its neighbors) off-screen, no
+// matter how the forces above interact for a given atlas size
+const MAX_R = R + 220;
+function clampToCanvas(d) {
+  const dist = Math.hypot(d.x, d.y);
+  if (dist > MAX_R) {
+    const s = MAX_R / dist;
+    d.x *= s; d.y *= s;
+  }
+}
+
+// small perpetual random nudge on every non-hub, non-dragged node — this is
+// what makes the graph read as "alive" (a subtle discreet drift) instead of
+// a static diagram; the anchor + collision forces below keep it from ever
+// wandering far from its home slot
+function jitterForce(alpha) {
+  for (const n of liveNodes) {
+    if (n.type === 'hub') continue;
+    n.vx += (Math.random() - 0.5) * 0.35 * alpha;
+    n.vy += (Math.random() - 0.5) * 0.35 * alpha;
+  }
+}
+
+const simulation = d3.forceSimulation(liveNodes)
+  .force('link', d3.forceLink(liveLinks).id(d => d.id).distance(d => {
+    const s = typeof d.source === 'object' ? d.source : allNodeById.get(d.source);
+    const t = typeof d.target === 'object' ? d.target : allNodeById.get(d.target);
+    if (s && s.type === 'axis') return conceptLinkDistance(t);
+    return 26;
+  }).strength(0.6))
+  .force('charge', d3.forceManyBody().strength(d => d.type === 'hub' ? 0 : d.type === 'axis' ? axisChargeStrength : -140).distanceMax(600))
+  .force('center', d3.forceCenter(0, 0))
+  // a spring anchor (not a hard fx/fy pin) toward each axis's home slot
+  // (x0, y0) — strong enough to keep the ring reliably radial, soft enough
+  // that jitter + collision can still move it a handful of pixels
+  .force('axisAnchorX', d3.forceX(d => d.type === 'axis' ? d.x0 : d.x).strength(d => d.type === 'axis' ? 0.35 : 0))
+  .force('axisAnchorY', d3.forceY(d => d.type === 'axis' ? d.y0 : d.y).strength(d => d.type === 'axis' ? 0.35 : 0))
+  .force('collision', d3.forceCollide().radius(collisionRadius).strength(1).iterations(3))
+  .force('jitter', jitterForce)
+  .alphaDecay(0.02)
+  .alphaTarget(0.035); // never fully rests — keeps the subtle drift going forever
+
+let linkSel = linkLayer.selectAll('line');
+let nodeSel = nodeLayer.selectAll('g.node');
+let weakLinkSel = weakLinkLayer.selectAll('line');
+
+// cross-axis "conectado" relations are the weaker, non-structural ties —
+// already present in the data (every concept's "Conectado con" footer)
+// but never drawn before. Only rendered between two nodes that are BOTH
+// currently visible, so they appear/disappear as axes expand and collapse.
+function computeWeakLinks() {
+  const weak = [];
+  const seen = new Set();
+  liveNodes.forEach(n => {
+    if (n.type !== 'concept' || !n.conectado) return;
+    n.conectado.forEach(rid => {
+      if (!liveNodeSet.has(rid)) return;
+      const key = [n.id, rid].sort().join('|');
+      if (seen.has(key)) return;
+      seen.add(key);
+      weak.push({ source: n.id, target: rid, kind: 'weak' });
+    });
+  });
+  return weak;
+}
+
+function restart() {
+  linkSel = linkLayer.selectAll('line').data(liveLinks, d => (d.source.id||d.source) + '->' + (d.target.id||d.target));
+  linkSel.exit().remove();
+  linkSel = linkSel.enter().append('line').merge(linkSel);
+  // strong (eje→concepto, structural) vs hub spokes — weak cross-axis ties
+  // are a separate layer (see weakLinkSel below), drawn thinner and dashed.
+  // NOTE: colors here are opaque (no alpha baked into the hex/var itself) —
+  // transparency is controlled ONLY via stroke-opacity below. Stacking an
+  // already-transparent --link-color under a second opacity multiplier was
+  // the bug that made every line nearly invisible ("no se ven, mas claras").
+  // vector-effect keeps the on-screen line width constant regardless of the
+  // zoom/pan transform applied to the parent <g> — without this, stroke-width
+  // is defined in local coordinates and gets scaled down along with everything
+  // else when zoomed out, which is why lines were invisible at the centered/
+  // default zoom level but appeared fine once zoomed in.
+  linkSel
+    .attr('vector-effect', 'non-scaling-stroke')
+    .attr('stroke-width', d => d.kind === 'hub' ? 1 : 0.9)
+    .attr('stroke-dasharray', d => d.kind === 'hub' ? '2,3' : null)
+    .attr('stroke', d => d.kind === 'hub' ? '#8a6a3a' : '#5c584e')
+    .attr('stroke-opacity', d => d.kind === 'hub' ? 0.6 : 0.55);
+
+  const weakLinks = computeWeakLinks();
+  weakLinkSel = weakLinkLayer.selectAll('line').data(weakLinks, d => [d.source, d.target].sort().join('|'));
+  weakLinkSel.exit().remove();
+  weakLinkSel = weakLinkSel.enter().append('line').merge(weakLinkSel);
+  weakLinkSel
+    .attr('vector-effect', 'non-scaling-stroke')
+    .attr('stroke', '#5c584e')
+    .attr('stroke-width', 0.9)
+    .attr('stroke-dasharray', '3,3')
+    .attr('stroke-opacity', 0.45);
+
+  nodeSel = nodeLayer.selectAll('g.node').data(liveNodes, d => d.id);
+  nodeSel.exit().remove();
+
+  const nodeEnter = nodeSel.enter().append('g')
+    .attr('class', d => 'node node-' + d.type)
+    .style('cursor', 'pointer')
+    .call(drag(simulation));
+
+  nodeEnter.append('circle');
+  // text keeps pointer-events on (not 'none') so clicking the label itself,
+  // not just the small dot, also opens/toggles the node — the whole node
+  // is one click target, dot and text together
+  nodeEnter.append('text').style('cursor', 'pointer');
+  nodeEnter.append('title');
+
+  nodeSel = nodeEnter.merge(nodeSel);
+
+  nodeSel.select('circle')
+    // axis radius scales with how many fichas hang off that eje — more
+    // fichas enlazadas, más grande el círculo — using sqrt so the biggest
+    // axis doesn't dwarf the rest, just reads clearly larger at a glance
+    // concept radius also scales with its total enlaces (its axis + cross-
+    // links), same logic as the axis sizing just below
+    // hub reducido 44 -> 24 (Luis: "las esferas centrales son demasiado
+    // grandes, ocupan demasiado espacio") — sigue siendo el nodo más grande
+    // del atlas, pero ya no domina el lienzo
+    .attr('r', d => d.type === 'hub' ? 12 : d.type === 'axis' ? axisRadius(d) : conceptRadius(d))
+    .attr('fill', d => d.type === 'hub' ? 'var(--accent)' : d.type === 'axis' ? (d.expanded ? 'var(--axis-color-open)' : 'var(--axis-color)') : 'var(--concept-color)')
+    .attr('fill-opacity', d => d.type === 'hub' ? 1 : d.type === 'axis' ? 0.95 : 0.9)
+    .attr('stroke', 'var(--bg)')
+    .attr('stroke-width', d => d.type === 'hub' ? 2 : 0.7);
+
+  // el hub queda fijo en (0,0) toda la simulación — así que el signo de
+  // d.x nos dice de qué lado del centro está cada nodo. Un nodo a la
+  // izquierda del hub tiene que "abrir" su etiqueta hacia la izquierda
+  // (anchor end, offset negativo); si no, el texto crece hacia el centro
+  // y se mete debajo del círculo del hub — el bug exacto de "HISTORIA
+  // PASADA" tapada. Un nodo a la derecha abre hacia la derecha, como antes.
+  function sideSign(d) { return (d.x || 0) < 0 ? -1 : 1; }
+
+  nodeSel.select('text')
+    .text(d => d.type === 'axis' ? d.label.toUpperCase() : (d.short || d.label))
+    .attr('x', d => {
+      if (d.type === 'hub') return 0;
+      const r = (d.type === 'axis' ? axisRadius(d) : conceptRadius(d)) + (d.type === 'axis' ? 6 : 4);
+      return sideSign(d) * r;
+    })
+    .attr('y', d => d.type === 'hub' ? 26 : 3)
+    .attr('text-anchor', d => d.type === 'hub' ? 'middle' : (sideSign(d) < 0 ? 'end' : 'start'))
+    .attr('font-family', "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif")
+    .attr('font-size', d => d.type === 'hub' ? '20px' : d.type === 'axis' ? '13px' : '11.5px')
+    .attr('font-weight', d => d.type === 'hub' ? 600 : d.type === 'axis' ? 600 : 400)
+    .attr('letter-spacing', d => d.type === 'axis' ? '0.02em' : null)
+    // halo detrás de la letra (mismo color que el fondo, grosor generoso)
+    // para que la etiqueta "flote" limpia sobre líneas y círculos en vez
+    // de fundirse con lo que tenga detrás — se pinta el stroke antes que
+    // el relleno con paint-order.
+    .attr('paint-order', 'stroke')
+    .attr('stroke', 'var(--bg)')
+    .attr('stroke-width', d => d.type === 'hub' ? 5 : 4)
+    .attr('stroke-linejoin', 'round')
+    // tema oscuro: dorado cálido para ejes, azul suave apagado para
+    // conceptos, crema para el hub — así la jerarquía eje > concepto sigue
+    // siendo clara a simple vista sobre fondo casi negro.
+    .attr('fill', d => d.type === 'hub' ? '#eae6da' : d.type === 'axis' ? '#ffcf6b' : '#a9c4e0');
+
+  nodeSel.select('title').text(d => d.label);
+
+  nodeSel.on('click', function(event, d) {
+    event.stopPropagation();
+    if (d.type === 'hub') {
+      resetView();
+    } else if (d.type === 'axis') {
+      toggleAxis(d);
+      openPanel(d);
+      focusNode(d);
+    } else {
+      openPanel(d);
+      focusNode(d);
+    }
+  });
+
+  simulation.nodes(liveNodes);
+  simulation.force('link').links(liveLinks);
+  simulation.alpha(0.8).restart();
+  // let it run a bit longer, quietly, before the user drags anything
+  for (let i = 0; i < 120; i++) { simulation.tick(); liveNodes.forEach(clampToCanvas); }
+  linkSel
+    .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+    .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+  weakLinkSel
+    .attr('x1', d => allNodeById.get(d.source).x).attr('y1', d => allNodeById.get(d.source).y)
+    .attr('x2', d => allNodeById.get(d.target).x).attr('y2', d => allNodeById.get(d.target).y);
+  nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+  updateLabelSides();
+  simulation.alpha(0.35).restart();
+}
+
+// re-evalúa, para cada nodo vivo, de qué lado del hub (x=0) cae ahora
+// mismo, y voltea la etiqueta (x offset + anchor) en consecuencia — se
+// llama tras cada tanda de ticks y en cada tick normal, porque un nodo
+// puede cruzar el centro al arrastrarlo o al reacomodarse la simulación.
+function updateLabelSides() {
+  nodeSel.select('text').each(function(d) {
+    if (d.type === 'hub') return;
+    const sign = (d.x || 0) < 0 ? -1 : 1;
+    const r = (d.type === 'axis' ? axisRadius(d) : conceptRadius(d)) + (d.type === 'axis' ? 6 : 4);
+    d3.select(this)
+      .attr('x', sign * r)
+      .attr('text-anchor', sign < 0 ? 'end' : 'start');
+  });
+}
+
+function toggleAxis(axisNode) {
+  if (axisNode.expanded) {
+    // collapse: remove its concepts (unless they belong to another expanded axis too)
+    const kids = axisToConcepts.get(axisNode.id) || [];
+    axisNode.expanded = false;
+    kids.forEach(cid => {
+      // check if still needed by another expanded axis
+      const stillNeeded = FULL.links.some(l => {
+        if (l.target !== cid) return false;
+        const otherAxis = allNodeById.get(l.source);
+        return otherAxis && otherAxis.expanded;
+      });
+      if (!stillNeeded) {
+        liveNodeSet.delete(cid);
+      }
+    });
+    liveNodes = liveNodes.filter(n => n.type === 'axis' || n.type === 'hub' || liveNodeSet.has(n.id));
+    liveLinks = liveLinks.filter(l => {
+      const t = l.target.id || l.target;
+      const s = l.source.id || l.source;
+      return liveNodeSet.has(t) && liveNodeSet.has(s);
+    });
+  } else {
+    axisNode.expanded = true;
+    const kids = axisToConcepts.get(axisNode.id) || [];
+    // radius scales with number of children so labels have room around the ring
+    const fanRadius = Math.max(90, kids.length * 11);
+    kids.forEach((cid, i) => {
+      const cnode = allNodeById.get(cid);
+      cnode._siblingCount = kids.length;
+      if (!liveNodeSet.has(cid)) {
+        liveNodeSet.add(cid);
+        // spawn near the axis node in a wide fan, radius scaled to group size
+        const angle = (i / kids.length) * 2 * Math.PI;
+        cnode.x = axisNode.x + Math.cos(angle) * fanRadius + (Math.random()-0.5)*10;
+        cnode.y = axisNode.y + Math.sin(angle) * fanRadius + (Math.random()-0.5)*10;
+        liveNodes.push(cnode);
+      }
+      liveLinks.push({ source: axisNode.id, target: cid, kind: 'structural' });
+    });
+  }
+  restart();
+}
+
+simulation.on('tick', () => {
+  liveNodes.forEach(clampToCanvas);
+  linkSel
+    .attr('x1', d => d.source.x)
+    .attr('y1', d => d.source.y)
+    .attr('x2', d => d.target.x)
+    .attr('y2', d => d.target.y);
+  weakLinkSel
+    .attr('x1', d => allNodeById.get(d.source).x)
+    .attr('y1', d => allNodeById.get(d.source).y)
+    .attr('x2', d => allNodeById.get(d.target).x)
+    .attr('y2', d => allNodeById.get(d.target).y);
+  nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+  updateLabelSides();
+});
+
+function drag(sim) {
+  function dragstarted(event, d) {
+    if (d.type === 'hub') return; // the hub stays pinned at the true center, always
+    if (!event.active) sim.alphaTarget(0.25).restart();
+    d.fx = d.x; d.fy = d.y;
+  }
+  function dragged(event, d) {
+    if (d.type === 'hub') return;
+    d.fx = event.x; d.fy = event.y;
+  }
+  function dragended(event, d) {
+    if (d.type === 'hub') return;
+    // back to the baseline "alive" alphaTarget, not 0 — otherwise the graph
+    // would freeze solid again after the first drag
+    if (!event.active) sim.alphaTarget(0.035);
+    // axes re-anchor to wherever they were dropped (new home slot) but are
+    // released from the hard fx/fy pin, so the jitter can still move them
+    // a few discreet pixels instead of freezing them dead on the spot
+    if (d.type === 'axis') { d.x0 = event.x; d.y0 = event.y; }
+    d.fx = null; d.fy = null;
+  }
+  return d3.drag().clickDistance(6).on('start', dragstarted).on('drag', dragged).on('end', dragended);
+}
+
+function resetView() {
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.scale(initialZoomScale));
+  closePanel();
+}
+
+svg.on('click', () => closePanel());
+svg.on('dblclick.zoom', null);
+svg.on('dblclick', (event) => {
+  event.preventDefault();
+  // collapse everything back to axes only
+  axisNodes.forEach(a => a.expanded = false);
+  liveNodes = [hubNode, ...axisNodes.slice()];
+  liveLinks = axisNodes.map(a => ({ source: hubNode.id, target: a.id, kind: 'hub' }));
+  liveNodeSet.clear();
+  liveNodeSet.add(hubNode.id);
+  axisNodes.forEach(d => liveNodeSet.add(d.id));
+  restart();
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.scale(initialZoomScale));
+  closePanel();
+});
+
+const panel = document.getElementById('panel');
+
+// delegado único: cualquier .wikilink dentro del panel (categoría o
+// cualquier bloque) salta a esa ficha si existe como nodo del grafo —
+// no hace falta re-engancharlo cada vez que se repinta el panel.
+panel.addEventListener('click', (e) => {
+  const link = e.target.closest('.wikilink');
+  if (!link) return;
+  e.stopPropagation();
+  const target = allNodeById.get(link.dataset.target);
+  if (target) jumpToNode(target);
+});
+
+// convierte el markdown ligero de las fichas (**negrita**, *cursiva*,
+// "citas literales") en HTML seguro — nunca deben verse asteriscos crudos
+// en el panel, y las frases/citas literales van en cursiva con un color
+// propio (ver CSS em.lit) para que se lean como una voz distinta dentro
+// del texto.
+// convierte bloques de tabla markdown ("| a | b |" + fila separadora
+// "|---|---|") en una <table> real — antes se veían las barras y guiones
+// crudos como texto plano, ilegibles. Se llama al FINAL de
+// renderLiteFormatting (ver más abajo), cuando el contenido de cada celda
+// ya pasó por negrita/cursiva/encabezados/wikilinks — así las comillas
+// rectas que usa el propio class="lite-table" no se reprocesan después.
+function renderTables(s) {
+  const lines = s.split('\n');
+  const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = (l) => /^\s*\|?[\s:|-]+\|?\s*$/.test(l) && l.includes('-');
+  const splitCells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (isRow(lines[i]) && i + 1 < lines.length && isSep(lines[i + 1])) {
+      const header = splitCells(lines[i]);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && isRow(lines[i])) {
+        rows.push(splitCells(lines[i]));
+        i++;
+      }
+      let html = '<table class="lite-table"><thead><tr>';
+      header.forEach(h => { html += '<th>' + h + '</th>'; });
+      html += '</tr></thead><tbody>';
+      rows.forEach(r => {
+        html += '<tr>';
+        r.forEach(c => { html += '<td>' + c + '</td>'; });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      out.push(html);
+    } else {
+      out.push(lines[i]);
+      i++;
+    }
+  }
+  return out.join('\n');
+}
+
+function renderLiteFormatting(raw) {
+  if (!raw) return '';
+  let s = String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  // Todo lo que convierte markdown-ligero en texto (comillas, negrita,
+  // cursiva, encabezados, listas) se resuelve ANTES de insertar el HTML
+  // del wikilink — el <span class="wikilink" data-target="..."> usa
+  // comillas dobles reales, y si el regex de "comillas rectas" corriera
+  // después de insertarlo, confundiría esas comillas de atributo HTML con
+  // citas literales del texto y rompía el marcado (bug real: el wikilink
+  // salía como texto corrupto tipo class="<em>"wikilink"</em>"). Por eso
+  // el wikilink se resuelve siempre en último lugar.
+  // comillas rectas "..." -> cita literal en cursiva con comillas tipográficas
+  s = s.replace(/"([^"]+)"/g, '<em class="lit">“$1”</em>');
+  // **negrita**
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // *cursiva* / frase suelta destacada
+  s = s.replace(/\*([^*]+)\*/g, '<em class="lit">$1</em>');
+  // encabezados ###/##/# al inicio de línea del markdown original: nunca
+  // deben verse los símbolos # crudos — se convierten en un subtítulo de
+  // bloque en mayúsculas (ver CSS strong.subhead). Combinado con
+  // white-space:pre-wrap en el CSS, esto es lo que separa el texto en
+  // secciones legibles en vez de un único párrafo aplastado.
+  s = s.replace(/^#{1,6}\s*(.+)$/gm, '<strong class="subhead">$1</strong>');
+  // listas "- item" / "* item" / "1. item" al inicio de línea -> viñeta
+  // visual con sangría francesa (ver CSS .li-item), preservando el número
+  // si era una lista ordenada.
+  s = s.replace(/^\s*[-*]\s+(.+)$/gm, '<span class="li-item">• $1</span>');
+  s = s.replace(/^\s*(\d+)\.\s+(.+)$/gm, '<span class="li-item">$1. $2</span>');
+  // [[wikilinks]] de Obsidian: no significan nada como corchetes crudos
+  // fuera de Obsidian — se convierten en una referencia clicable que salta
+  // a esa ficha dentro del propio grafo, si existe como nodo. Va al final
+  // a propósito (ver comentario arriba). Soporta también el formato con
+  // alias de Obsidian [[ID|texto visible]] (así vienen ya en MNEMOSYNE) —
+  // se prefiere el alias como texto mostrado porque fue escrito a mano
+  // para encajar gramaticalmente en la frase ("un héroe" en minúscula
+  // dentro del párrafo, no el label largo del nodo en mayúsculas).
+  s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, raw_id, alias) => {
+    const id = raw_id.trim();
+    const target = allNodeById.get(id);
+    const display = (alias && alias.trim()) || (target ? (target.short || target.label) : id.replace(/^REYES-/, ''));
+    const safeId = id.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return '<span class="wikilink" data-target="' + safeId + '">' + display + '</span>';
+  });
+  // tablas markdown al final del todo: cada celda llega ya con su negrita/
+  // wikilink resueltos, y las comillas rectas que usa el propio
+  // <table class="lite-table"> no corren peligro de que el regex de
+  // comillas-tipográficas (arriba) las reprocese después — mismo bug que
+  // ya rompió los wikilinks una vez cuando esto se hacía en el orden
+  // contrario (ver comentario en el bloque de wikilinks).
+  s = renderTables(s);
+  return s;
+}
+
+function addBlock(container, heading, text) {
+  if (!text) return;
+  const block = document.createElement('div');
+  block.className = 'block';
+  const h4 = document.createElement('h4');
+  h4.textContent = heading;
+  // div, no <p> — una ficha puede incluir una <table> (ver renderTables)
+  // y meter contenido de bloque dentro de un <p> es HTML inválido: el
+  // navegador cierra el párrafo solo y rompe el resto del formato.
+  const body = document.createElement('div');
+  body.className = 'block-text';
+  body.innerHTML = renderLiteFormatting(text);
+  block.appendChild(h4);
+  block.appendChild(body);
+  container.appendChild(block);
+}
+
+// which node ids are "directly related" to d — its structural parent/children
+// plus its cross-axis "conectado" ties in both directions. This is what gets
+// lit up in the network so it's always clear where you are in the map.
+function relatedIdsFor(d) {
+  const ids = new Set();
+  if (d.type === 'hub') {
+    axisNodes.forEach(a => ids.add(a.id));
+    return ids;
+  }
+  if (d.type === 'axis') {
+    (axisToConcepts.get(d.id) || []).forEach(cid => ids.add(cid));
+    ids.add(hubNode.id);
+    return ids;
+  }
+  // concept: its parent axis, its own "conectado" list, and anyone else
+  // whose "conectado" list points back at it
+  const axisLink = FULL.links.find(l => l.target === d.id);
+  if (axisLink) ids.add(axisLink.source);
+  (d.conectado || []).forEach(cid => ids.add(cid));
+  FULL.nodes.forEach(n => {
+    if (n.type === 'concept' && n.conectado && n.conectado.includes(d.id)) ids.add(n.id);
+  });
+  return ids;
+}
+
+function setHighlight(d) {
+  const related = relatedIdsFor(d);
+  nodeSel.classed('is-active', n => n.id === d.id);
+  nodeSel.classed('is-related', n => related.has(n.id));
+  // the hub is never dimmed — it's the permanent center of the atlas, not
+  // "unrelated" content, so it shouldn't fade into a barely-legible ghost
+  // every time you open a concept whose relatedIdsFor doesn't happen to
+  // include it (this was the "nodos fantasmagóricos" bug)
+  nodeSel.classed('is-dimmed', n => n.type !== 'hub' && n.id !== d.id && !related.has(n.id));
+  linkSel.classed('is-dimmed', l => {
+    const s = l.source.id || l.source, t = l.target.id || l.target;
+    return !(s === d.id || t === d.id || related.has(s) || related.has(t));
+  });
+  linkSel.classed('is-active-link', l => {
+    const s = l.source.id || l.source, t = l.target.id || l.target;
+    return s === d.id || t === d.id;
+  });
+  weakLinkSel.classed('is-active-link', l => l.source === d.id || l.target === d.id);
+  weakLinkSel.classed('is-dimmed', l => !(l.source === d.id || l.target === d.id || related.has(l.source) || related.has(l.target)));
+}
+
+function clearHighlight() {
+  nodeSel.classed('is-active', false).classed('is-related', false).classed('is-dimmed', false);
+  linkSel.classed('is-dimmed', false).classed('is-active-link', false);
+  weakLinkSel.classed('is-active-link', false).classed('is-dimmed', false);
+}
+
+// historial de navegación del panel: cada vez que se abre una ficha
+// distinta de la que ya estaba mostrándose, la anterior se apila aquí, así
+// el botón "Volver" puede deshacer la cadena de clics exactamente como la
+// hiciste (wikilink -> wikilink -> wikilink...), en vez de perderla.
+let panelHistory = [];
+let currentPanelNodeId = null;
+
+function updateBackButton() {
+  const btn = document.getElementById('panel-back-btn');
+  if (!btn) return;
+  btn.style.display = panelHistory.length ? 'inline-flex' : 'none';
+}
+
+function goBack() {
+  if (!panelHistory.length) return;
+  const prevId = panelHistory.pop();
+  const prevNode = allNodeById.get(prevId);
+  if (!prevNode) { updateBackButton(); goBack(); return; }
+  const axisLink = FULL.links.find(l => l.target === prevNode.id);
+  if (axisLink) {
+    const axisNode = allNodeById.get(axisLink.source);
+    if (axisNode && !axisNode.expanded) toggleAxis(axisNode);
+  } else if (prevNode.type === 'axis' && !prevNode.expanded) {
+    toggleAxis(prevNode);
+  }
+  openPanel(prevNode, { isBack: true });
+  focusNode(prevNode);
+}
+
+function openPanel(d, opts) {
+  opts = opts || {};
+  if (!opts.isBack && currentPanelNodeId && currentPanelNodeId !== d.id) {
+    panelHistory.push(currentPanelNodeId);
+  }
+  currentPanelNodeId = d.id;
+  updateBackButton();
+  setHighlight(d);
+  document.getElementById('panel-kicker').textContent = d.type === 'axis' ? 'Eje del Atlas' : 'Concepto {{PROJECT}}';
+  document.getElementById('panel-title').textContent = d.label;
+  document.getElementById('panel-categoria').innerHTML = renderLiteFormatting(d.categoria || '');
+
+  const blocksEl = document.getElementById('panel-blocks');
+  blocksEl.innerHTML = '';
+  addBlock(blocksEl, 'Qué', d.que);
+  addBlock(blocksEl, 'Contexto', d.contexto);
+  addBlock(blocksEl, 'Concepto tratado', d.concepto);
+  addBlock(blocksEl, 'Definición', d.definicion);
+
+  const related = FULL.links.filter(l => l.source === d.id || l.target === d.id)
+    .map(l => l.source === d.id ? allNodeById.get(l.target) : allNodeById.get(l.source));
+
+  const linksEl = document.getElementById('panel-links');
+  linksEl.innerHTML = '';
+  const heading = document.createElement('div');
+  heading.className = 'links-heading';
+  heading.textContent = d.type === 'axis' ? related.length + ' conceptos en este eje' : 'En este eje';
+  linksEl.appendChild(heading);
+  related.slice(0, 80).forEach(r => {
+    const a = document.createElement('a');
+    a.textContent = (r.type === 'axis' ? '◆ ' : '· ') + r.label;
+    a.onclick = (e) => {
+      e.stopPropagation();
+      if (r.type === 'axis' && !r.expanded) toggleAxis(r);
+      openPanel(r);
+      focusNode(r);
+    };
+    linksEl.appendChild(a);
+  });
+
+  if (d.type === 'concept' && d.conectado && d.conectado.length) {
+    const crossHeading = document.createElement('div');
+    crossHeading.className = 'links-heading';
+    crossHeading.style.marginTop = '18px';
+    crossHeading.textContent = 'Relacionado con (otros ejes)';
+    linksEl.appendChild(crossHeading);
+    d.conectado.forEach(rid => {
+      const r = allNodeById.get(rid);
+      if (!r) return;
+      const a = document.createElement('a');
+      a.textContent = '→ ' + r.label;
+      a.onclick = (e) => {
+        e.stopPropagation();
+        jumpToNode(r);
+      };
+      linksEl.appendChild(a);
+    });
+  }
+
+  document.getElementById('panel-meta').textContent =
+    d.type === 'axis' ? 'Nodo eje — categoría del Atlas' : 'Nodo concepto — ficha {{PROJECT}}';
+
+  panel.classList.add('open');
+  // Siempre subir al inicio del panel al abrir/recargar una ficha,
+  // para que quede claro que el contenido se ha actualizado.
+  panel.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+function closePanel() {
+  panel.classList.remove('open'); clearHighlight();
+  // al cerrar del todo (la X, clic en el fondo, doble clic) se reinicia el
+  // historial — "Volver" solo tiene sentido dentro de una misma sesión de
+  // exploración, no debería reaparecer para saltar a la ficha de hace 20
+  // minutos si cerraste el panel de por medio.
+  panelHistory = [];
+  currentPanelNodeId = null;
+  updateBackButton();
+}
+
+// frames the clicked node AND everything it's directly related to (its
+// concept children if it's an axis, its parent axis + cross-links if it's
+// a concept) — a fixed zoom scale used to send those related nodes flying
+// off-screen the moment an axis with many children expanded, since the
+// scale had no idea how wide that fan actually was ("todas las relaciones
+// se van fuera de la pantalla")
+function focusNode(d) {
+  const ids = new Set([d.id]);
+  relatedIdsFor(d).forEach(id => ids.add(id));
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  ids.forEach(id => {
+    const n = allNodeById.get(id);
+    if (!n || n.x === undefined || (!liveNodeSet.has(id) && n.type !== 'hub')) return;
+    minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x);
+    minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y);
+  });
+  if (!isFinite(minX)) { minX = maxX = d.x; minY = maxY = d.y; }
+
+  const pad = 110; // room for labels, which extend past the node's own point
+  const spanX = Math.max(maxX - minX + pad * 2, 280);
+  const spanY = Math.max(maxY - minY + pad * 2, 280);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+
+  // the detail panel is a fixed-position 440px pane docked to the right edge
+  // of the whole viewport, drawn ON TOP of the svg — it doesn't shrink the
+  // svg's own coordinate space. Framing math that ignores it can center the
+  // very node you just clicked exactly behind the panel that opens for it
+  // ("cuando hago click en un nodo... desaparece"). Only the LEFT portion of
+  // the screen (width - panelWidth) is actually visible once the panel is
+  // open, so fit the content into that visible width and shift its center
+  // left by half the covered width instead of the true screen center.
+  const panelEl = document.getElementById('panel');
+  const panelOpen = panelEl && panelEl.classList.contains('open');
+  const panelW = panelOpen ? panelEl.getBoundingClientRect().width : 0;
+  const visibleWidth = Math.max(width - panelW, 200);
+
+  const scale = Math.max(0.35, Math.min(2.2, Math.min(visibleWidth / spanX, height / spanY)));
+  const tx = -cx * scale - panelW / 2;
+  const ty = -cy * scale;
+
+  const transform = d3.zoomIdentity.translate(tx, ty).scale(scale);
+  svg.transition().duration(600).call(zoom.transform, transform);
+}
+
+function jumpToNode(target) {
+  const axisLink = FULL.links.find(l => l.target === target.id);
+  if (axisLink) {
+    const axisNode = allNodeById.get(axisLink.source);
+    if (axisNode && !axisNode.expanded) toggleAxis(axisNode);
+  } else if (target.type === 'axis' && !target.expanded) {
+    toggleAxis(target);
+  }
+  setTimeout(() => { openPanel(target); focusNode(target); }, 250);
+}
+
+// quita acentos/diacríticos y pasa a minúsculas — así "trickster", "Trickster"
+// y "TRÍCKSTER" encuentran el mismo nodo. normalize('NFD') separa cada letra
+// acentuada en (letra base + marca de acento combinante), y el regex borra
+// esas marcas (rango Unicode ̀-ͯ) dejando solo la letra base.
+function foldText(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function runSearch(query) {
+  const q = foldText(query.trim());
+  if (!q) return;
+  let match = FULL.nodes.find(n => foldText(n.label).includes(q));
+  if (!match) return;
+  if (match.type === 'concept') {
+    // find its axis and expand it first
+    const axisLink = FULL.links.find(l => l.target === match.id);
+    if (axisLink) {
+      const axisNode = allNodeById.get(axisLink.source);
+      if (axisNode && !axisNode.expanded) toggleAxis(axisNode);
+    }
+  } else if (match.type === 'axis' && !match.expanded) {
+    toggleAxis(match);
+  }
+  setTimeout(() => { openPanel(match); focusNode(match); }, 300);
+}
+
+const searchInput = document.getElementById('search-input');
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  runSearch(searchInput.value);
+});
+
+const panelSearchInput = document.getElementById('panel-search-input');
+panelSearchInput.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.stopPropagation();
+  runSearch(panelSearchInput.value);
+  panelSearchInput.value = '';
+});
+
+window.addEventListener('resize', () => {
+  svg.attr('viewBox', [-window.innerWidth/2, -window.innerHeight/2, window.innerWidth, window.innerHeight]);
+});
+
+restart();
+</script>
+</body>
+</html>

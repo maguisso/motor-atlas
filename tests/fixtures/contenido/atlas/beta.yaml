@@ -1,0 +1,5 @@
+id: beta
+nombre: BETA
+hub: BETA
+ejes:
+  - {id: y, label: Ye}

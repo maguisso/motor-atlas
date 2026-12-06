@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecosistema de conocimiento</title>
+<style>
+  :root { --bg:#0b0b0f; --text:#eae6da; --dim:#8f8b83; --accent:#e0a94a; --line:rgba(255,255,255,0.1); }
+  body { background:var(--bg); color:var(--text); font-family: Georgia, 'Iowan Old Style', serif; margin:0; padding:48px 24px; }
+  main { max-width:860px; margin:0 auto; }
+  h1 { font-weight:400; letter-spacing:.02em; margin:0 0 6px; }
+  .sub { color:var(--dim); margin:0 0 36px; font-family: system-ui, sans-serif; font-size:14px; }
+  ul { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+  .atlas { border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .t { font-size:20px; } .t a { color:var(--accent); text-decoration:none; }
+  .d { color:var(--text); font-size:14px; margin:6px 0 10px; }
+  .n { color:var(--dim); font-family: system-ui, sans-serif; font-size:12px; }
+  h2 { font-weight:400; margin-top:48px; }
+  table { border-collapse:collapse; font-family: system-ui, sans-serif; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:6px 12px; text-align:center; }
+  th { color:var(--dim); font-weight:500; } td { color:var(--accent); } td.diag { color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ecosistema de conocimiento</h1>
+  <p class="sub">Cada atlas es una vista sobre las mismas fichas. Generado por motor-atlas.</p>
+  <ul>
+{{ATLAS}}
+  </ul>
+  <h2>Fichas puente entre atlas</h2>
+  <table>
+    <tr><th></th>{{CAB}}</tr>
+{{MATRIZ}}
+  </table>
+</main>
+</body>
+</html>
