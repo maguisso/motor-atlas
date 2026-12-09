@@ -17,6 +17,21 @@ from .construir import cargar_validador, _campos_panel, _json_en_script, ErrorMo
 PLANTILLA = Path(__file__).parent / "plantilla" / "atlas-app"
 
 
+TITULOS = {
+    "QUE": "Qué", "QUE ES": "Qué", "CONTEXTO": "Contexto", "CONCEPTO": "Concepto", "CONCEPTO TRATADO": "Concepto",
+    "DEFINICION": "Definición", "ARGUMENTO": "Argumento", "MECANISMO": "Mecanismo", "CASOS Y EJEMPLOS": "Casos y ejemplos",
+    "CITAS": "Citas", "CITAS VERIFICADAS": "Citas verificadas", "DATOS": "Datos", "TENSIONES Y CRITICAS": "Tensiones y críticas",
+    "CRUCES": "Cruces", "PRACTICA": "Práctica", "PREGUNTAS": "Preguntas", "IDEAS CLAVE": "Ideas clave",
+    "DESARROLLO": "Desarrollo", "EJEMPLOS": "Ejemplos", "TENSIONES": "Tensiones",
+}
+
+
+def _titulo_seccion(enc: str) -> str:
+    import unicodedata
+    n = "".join(c for c in unicodedata.normalize("NFD", enc) if unicodedata.category(c) != "Mn").upper().strip()
+    return TITULOS.get(n) or (enc[:1].upper() + enc[1:].lower() if enc.isupper() else enc)
+
+
 def _f(v):
     return None if v is None else str(v)
 
@@ -52,6 +67,8 @@ def datos_app(corpus, val, atlas_id: str) -> dict:
             "fuentes": [val.limpiar_enlace(x) for x in val.as_list(f.get("fuentes"))],
         }
         o.update(_campos_panel(f, mapa, val.normalizar))
+        # todas las secciones del cuerpo, en el orden del archivo, con su título legible
+        o["secciones"] = [[_titulo_seccion(enc), txt] for enc, txt in f.secciones if txt]
         for k in ("autor", "anio", "año", "url"):
             if f.get(k):
                 o[k] = str(f.get(k))

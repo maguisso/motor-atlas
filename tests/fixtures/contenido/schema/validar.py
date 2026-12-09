@@ -31,6 +31,7 @@ ID_PROHIBIDOS = re.compile(r'[\\/:*?"<>|#^\[\]]')
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 CONECTADO_LINEA = re.compile(r"^\s*\*?\s*Conectado con\s*:(.*)$", re.IGNORECASE | re.MULTILINE)
 SHORT_MAX = 32
+PALABRAS_MIN = 400
 LABEL_LARGO = 25
 
 OBLIGATORIOS_CONCEPTO = ["id", "label", "short", "tipo", "categoria", "atlas", "ejes", "estado"]
@@ -348,6 +349,12 @@ def _validar_fichas(c: Corpus) -> None:
                 c.errores.append(f"{rel}: fuente inexistente → {fu}")
             elif c.fichas[fu].get("tipo") != "fuente":
                 c.errores.append(f"{rel}: '{fu}' está en 'fuentes' pero no es tipo fuente")
+
+        # densidad: una ficha concepto es un texto de estudio, no una etiqueta
+        if f.get("tipo") in ("concepto", "puente") and f.get("estado") != "obsoleto":
+            palabras = sum(len(t.split()) for _, t in f.secciones)
+            if palabras < PALABRAS_MIN:
+                c.avisos.append(f"{rel}: solo {palabras} palabras (mínimo recomendado {PALABRAS_MIN})")
 
         # ciclo de vida
         if f.get("estado") == "obsoleto":
