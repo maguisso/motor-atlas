@@ -67,6 +67,10 @@ svg text{font-family:Inter,sans-serif}
 .tile:hover{border-color:var(--por)}.tile b{font:600 18px/1.2 "Space Grotesk"}.tile span:last-child{color:var(--body);font-size:14px;line-height:1.4}
 .art{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
 .art article p,.art article li{font-size:17px;line-height:1.65;max-width:72ch}
+.art article ul,.art article ol{padding-left:1.4em;margin:.4em 0 1em}
+.art article li{margin:.35em 0}
+.art article ol>li::marker{font-weight:700;color:var(--por)}
+.art article li>strong:first-child{color:var(--ink)}
 .art article h3{margin-top:28px;font-size:22px;border-top:1px solid var(--line);padding-top:16px}
 .lead{font-size:20px!important;line-height:1.5!important;color:var(--ink)!important}
 .rail{position:sticky;top:12px}.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.crumbs a,.toc a{color:var(--por)}

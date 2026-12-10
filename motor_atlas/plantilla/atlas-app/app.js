@@ -25,18 +25,19 @@ const ejeChip=e=>`<a class="chip" href="#eje-${e.id}"><span class="dot" style="b
 function inl(t){
   let s=esc(t);
   s=s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,id,tx)=>{id=id.trim();const ok=F(id)||X(id);return ok?`<a class="wl${D.fichas[id]||D.fuentes[id]?"":" ext"}" href="${href(id)}">${esc(tx||lab(id))}</a>`:esc(tx||id)});
-  s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g,"$1<em>$2</em>");
+  s=s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g,"$1<em>$2</em>");
   s=s.replace(/&quot;([^&]{2,}?)&quot;/g,"“<em class=\"cita\">$1</em>”");
   return s}
-function md(t){if(!t)return "";const out=[];let buf=[],list=null,quote=[];
-  const flush=()=>{if(buf.length){out.push(`<p>${inl(buf.join(" "))}</p>`);buf=[]}if(list){out.push(`<ul>${list.map(x=>`<li>${inl(x)}</li>`).join("")}</ul>`);list=null}if(quote.length){out.push(`<blockquote><p>${inl(quote.join(" "))}</p></blockquote>`);quote=[]}};
+function md(t){if(!t)return "";const out=[];let buf=[],list=null,lt="ul",quote=[];
+  const flush=()=>{if(buf.length){out.push(`<p>${inl(buf.join(" "))}</p>`);buf=[]}if(list){out.push(`<${lt}>${list.map(x=>`<li>${inl(x)}</li>`).join("")}</${lt}>`);list=null}if(quote.length){out.push(`<blockquote><p>${inl(quote.join(" "))}</p></blockquote>`);quote=[]}};
   String(t).split(/\n/).forEach(l=>{const L=l.trim();
     if(!L){flush();return}
     if(/^\*?Conectado con:/i.test(L))return;
     let m;
     if(m=L.match(/^#{2,4}\s+(.*)/)){flush();out.push(`<h4>${inl(m[1])}</h4>`);return}
     if(m=L.match(/^>\s?(.*)/)){if(buf.length||list)flush();quote.push(m[1]);return}
-    if(m=L.match(/^[-*•]\s+(.*)/)){if(buf.length||quote.length)flush();(list=list||[]).push(m[1]);return}
+    if(m=L.match(/^[-*•]\s+(.*)/)){if(buf.length||quote.length||(list&&lt!=="ul"))flush();lt="ul";(list=list||[]).push(m[1]);return}
+    if(m=L.match(/^\d{1,2}[.)]\s+(.*)/)){if(buf.length||quote.length||(list&&lt!=="ol"))flush();lt="ol";(list=list||[]).push(m[1]);return}
     if(quote.length||list)flush();buf.push(L)});
   flush();return out.join("")}
 const txt=t=>String(t??"").replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>b||a).replace(/[*_#>]/g,"");
